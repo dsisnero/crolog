@@ -2,7 +2,7 @@ macro rule(expr)
   {% if expr.is_a?(Def) %}
     export_rule({{expr}})
   {% else %}
-  assert_predicate = LibProlog.predicate("assert", 1, nil)
+  assert_predicate = LibProlog.predicate("assertz", 1, nil)
   assert_terms = LibProlog.new_term_refs(1)
 
   pred = LibProlog.new_functor(LibProlog.new_atom({{expr.name.stringify}}), {{expr.args.size}});
@@ -54,11 +54,11 @@ macro rule(expr)
     {% end %}
 
     LibProlog.cons_functor(models_arg1, tuple_functor, first_clause_term, second_clause_term)
-  {% end %}
-
-  {% if expr.block.body.is_a?(Call) %}
+  {% elsif expr.block.body.is_a?(Call) %}
     # single clause block
     translate_clause_to(models_arg1, {{expr.block.body}})
+  {% else %}
+    {{ raise "Unsupported block body type: #{expr.block.body.class}" }}
   {% end %}
 
   LibProlog.cons_functor_v(models_arg0, pred, values)
@@ -70,7 +70,14 @@ macro rule(expr)
   {% end %}
 
   query = LibProlog.open_query(nil, LibProlog::PL_Q_NORMAL, assert_predicate, assert_terms)
-  LibProlog.next_solution(query)
-  LibProlog.close_query(query)
+  if query == 0
+    puts "ERROR: Failed to open query for assertz"
+  else
+    result = LibProlog.next_solution(query)
+    if result == 0
+      puts "ERROR: Failed to assert rule {{expr.name.id}}/{{expr.args.size}} (predicate might not exist)"
+    end
+    LibProlog.close_query(query)
+  end
   {% end %}
 end

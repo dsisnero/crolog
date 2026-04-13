@@ -1,11 +1,18 @@
 macro query(expr)
-  predicate = LibProlog.predicate({{expr.name.stringify}}, {{expr.args.size}}, nil)
-  terms = LibProlog.new_term_refs({{expr.args.size}})
-  {% for arg, index in expr.args %}
-    {{"p#{index}".id}} = term_n(terms, {{index}})
+  # Count actual arguments (excluding Cast wrappers)
+  {% actual_args = [] of Crystal::ASTNode %}
+  {% for arg in expr.args %}
     {% if arg.is_a?(Cast) %}
-      {% arg = arg.obj %}
+      {% actual_args << arg.obj %}
+    {% else %}
+      {% actual_args << arg %}
     {% end %}
+  {% end %}
+
+  predicate = LibProlog.predicate({{expr.name.stringify}}, {{actual_args.size}}, nil)
+  terms = LibProlog.new_term_refs({{actual_args.size}})
+  {% for arg, index in actual_args %}
+    {{"p#{index}".id}} = term_n(terms, {{index}})
 
     {% if arg.is_a?(Call) || arg.is_a?(Var) %}
       # {{"p#{index}".id}} is a var due to new_term_refs
@@ -48,6 +55,8 @@ macro query(expr)
       {% end %}
     {% end %}
 
-    {{ expr.block.body }}
+    {% if expr.block && !expr.block.is_a?(Nop) %}
+      {{ expr.block.body }}
+    {% end %}
   end
 end
