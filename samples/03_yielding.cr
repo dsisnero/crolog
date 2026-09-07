@@ -2,8 +2,7 @@ require "../src/crolog"
 
 Crolog.load "#{__DIR__}/sample.pl"
 
-
-def humans
+def humans(&)
   query human(x) do
     yield x
   end
