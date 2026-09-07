@@ -71,14 +71,13 @@ describe Crolog do
 
     rule related(:foo, :bar)
 
-    a = [] of {String,String}
+    a = [] of {String, String}
     query related(x, y) do
       a << {x.string, y.string}
     end
 
     a.should eq([{"foo", "bar"}])
   end
-
 
   it "should define rule multi vars rules" do
     Crolog.load
@@ -89,7 +88,7 @@ describe Crolog do
       fact2(y, x)
     end
 
-    a = [] of {String,String}
+    a = [] of {String, String}
     query related2(j, k) do
       a << {j.string, k.string}
     end
@@ -101,25 +100,25 @@ describe Crolog do
     Crolog.load
 
     a = [] of Int32
-    query between(1,4,x as Int32) do
+    query between(1, 4, (x as Int32)) do
       a << x
     end
 
-    a.should eq([1,2,3,4])
+    a.should eq([1, 2, 3, 4])
   end
 
   it "should yield ints" do
     Crolog.load
 
     rule between2(0, y) do
-      between(1,2,y)
+      between(1, 2, y)
     end
 
-    a = [] of {Int32,Int32}
-    query between2(x as Int32, y as Int32) do
-      a << {x,y}
+    a = [] of {Int32, Int32}
+    query between2((x as Int32), (y as Int32)) do
+      a << {x, y}
     end
 
-    a.should eq([{0,1},{0,2}])
+    a.should eq([{0, 1}, {0, 2}])
   end
 end

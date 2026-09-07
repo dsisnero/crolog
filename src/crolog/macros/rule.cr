@@ -1,4 +1,4 @@
-macro rule(expr)
+macro rule(expr, &body)
   {% if expr.is_a?(Def) %}
     export_rule({{expr}})
   {% else %}
@@ -21,21 +21,21 @@ macro rule(expr)
   {% end %}
 
 
-  {% if expr.block %}
+  {% if body.is_a?(Block) %}
   models_pred = LibProlog.new_functor(LibProlog.new_atom(":-"), 2);
   models_args = LibProlog.new_term_refs(2)
 
   models_arg0 = term_n(models_args, 0)
   models_arg1 = term_n(models_args, 1)
 
-  {% if expr.block.body.is_a?(Expressions) %}
+  {% if body.body.is_a?(Expressions) %}
     clauses_terms = LibProlog.new_term_refs(2)
     first_clause_term = clauses_terms
 
     clauses = uninitialized LibProlog::Term
     new_clause = uninitialized LibProlog::Term
     # multi clause block
-    {% for e, index in expr.block.body.expressions %}
+    {% for e, index in body.body.expressions %}
       {% if index == 0 %}
         translate_clause_to(clauses_terms, {{e}})
       {% else %}
@@ -44,7 +44,7 @@ macro rule(expr)
 
         tuple_functor = LibProlog.new_functor(LibProlog.new_atom(","), 2);
 
-        {% if index < expr.block.body.expressions.size - 1 %}
+        {% if index < body.body.expressions.size - 1 %}
           old_clauses_terms = clauses_terms
           clauses_terms = LibProlog.new_term_refs(2)
           first_clause_term = clauses_terms
@@ -56,9 +56,9 @@ macro rule(expr)
     LibProlog.cons_functor(models_arg1, tuple_functor, first_clause_term, second_clause_term)
   {% end %}
 
-  {% if expr.block.body.is_a?(Call) %}
+  {% if body.body.is_a?(Call) %}
     # single clause block
-    translate_clause_to(models_arg1, {{expr.block.body}})
+    translate_clause_to(models_arg1, {{body.body}})
   {% end %}
 
   LibProlog.cons_functor_v(models_arg0, pred, values)

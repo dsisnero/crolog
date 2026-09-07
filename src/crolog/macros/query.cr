@@ -1,8 +1,11 @@
-macro query(expr)
+macro query(expr, &body)
   predicate = LibProlog.predicate({{expr.name.stringify}}, {{expr.args.size}}, nil)
   terms = LibProlog.new_term_refs({{expr.args.size}})
   {% for arg, index in expr.args %}
     {{"p#{index}".id}} = term_n(terms, {{index}})
+    {% if arg.is_a?(Expressions) %}
+      {% arg = arg.expressions[0] %}
+    {% end %}
     {% if arg.is_a?(Cast) %}
       {% arg = arg.obj %}
     {% end %}
@@ -20,6 +23,9 @@ macro query(expr)
 
   Crolog::QueryIterator.new(predicate, terms).each do
     {% for arg, index in expr.args %}
+      {% if arg.is_a?(Expressions) %}
+        {% arg = arg.expressions[0] %}
+      {% end %}
       {% if arg.is_a?(Cast) %}
         {% result_type = arg.to.stringify %}
         {% arg = arg.obj %}
@@ -27,7 +33,17 @@ macro query(expr)
         {% result_type = "Crolog::Atom" %}
       {% end %}
 
-      {% if arg.is_a?(Call) || arg.is_a?(Var) %}
+      {% if arg.is_a?(Call) && arg.args.size == 1 && arg.args[0].is_a?(Cast) && arg.args[0].obj.is_a?(Var) && arg.args[0].obj.stringify == "self" %}
+        {% var_name = arg.name %}
+        {% result_type = arg.args[0].to.stringify %}
+        {% if result_type == "Int32" %}
+          raise "invalid result type" unless LibProlog.is_integer({{"p#{index}".id}}) == 1
+
+          LibProlog.get_integer({{"p#{index}".id}}, out {{var_name.id}})
+        {% else %}
+          {{ raise "not implemented" }}
+        {% end %}
+      {% elsif arg.is_a?(Call) || arg.is_a?(Var) %}
         {% if arg.is_a?(Call) %}
           {% var_name = arg.name %}
         {% elsif arg.is_a?(Var) %}
@@ -48,6 +64,6 @@ macro query(expr)
       {% end %}
     {% end %}
 
-    {{ expr.block.body }}
+    {{ body.body }}
   end
 end
